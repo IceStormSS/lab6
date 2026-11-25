@@ -107,6 +107,24 @@ def about():
     """Сторінка 'Про нас'."""
     return render_template('about.html')
 
+@app.route('/api-client')
+@app.route('/lab06')
+def api_client():
+    """Сторінка клієнтської частини (Frontend + Fetch REST API) для Лабораторної роботи №6."""
+    return render_template('api_client.html')
+
+@app.route('/todo-lab06')
+def todo_lab06():
+    """Інструкція для напарника (Частина 2)."""
+    file_path = os.path.join(app.root_path, 'lab-reports', 'TODO_LAB06_FOR_TEAMMATE.md')
+    if not os.path.exists(file_path):
+        file_path = os.path.join(app.root_path, 'TODO_LAB06_FOR_TEAMMATE.md')
+    if os.path.exists(file_path):
+        with open(file_path, 'r', encoding='utf-8') as f:
+            content = f.read()
+        return content, 200, {'Content-Type': 'text/plain; charset=utf-8'}
+    return "Файл інструкції не знайдено", 404
+
 # Ініціалізація бази даних SQLite при запуску
 with app.app_context():
     models.init_db(app)

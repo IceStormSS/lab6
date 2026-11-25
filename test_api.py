@@ -181,7 +181,10 @@ class RestApiTestCase(unittest.TestCase):
         self.assertEqual(data['status'], 404)
         self.assertIn('error', data)
 
-    # ==============================================================
+
+#
+
+    # ======================================================
     # ТЕСТИ ДЛЯ ЧАСТИНИ 2 (Замовлення, Промокоди, Клієнти, API v2)
     # ==============================================================
 
@@ -355,6 +358,18 @@ class RestApiTestCase(unittest.TestCase):
         self.assertIn('pagination', data)
         self.assertIn('items', data)
         self.assertLessEqual(len(data['items']), 2)
+    def test_24_lab06_client_page(self):
+        """Перевірка доступності сторінки клієнтської частини (ЛР6)"""
+        res = self.client.get('/api-client')
+        self.assertEqual(res.status_code, 200)
+        html = res.data.decode('utf-8')
+        self.assertIn('product-form', html)
+        self.assertIn('fetchProducts', html)
+        self.assertIn('/api/v1/products', html)
+
+        res_alias = self.client.get('/lab06')
+        self.assertEqual(res_alias.status_code, 200)
+
 
 if __name__ == '__main__':
     unittest.main()
