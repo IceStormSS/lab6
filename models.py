@@ -1,5 +1,6 @@
 import sqlite3
 from flask import g, current_app
+from services.validation import calculate_order_totals
 
 def get_db():
     """Отримує з'єднання з базою даних для поточного контексту запиту."""
@@ -295,17 +296,18 @@ def create_order(name, phone, address, items, coupon_code=None, customer_id=None
         if cust:
             customer_id = cust['id']
 
-    raw_total = sum(float(item['price']) * int(item['quantity']) for item in items)
-    discount_amount = 0.0
+    discount_percent = 0.0
     applied_coupon = None
 
     if coupon_code:
         coupon = get_coupon(coupon_code)
         if coupon:
             applied_coupon = coupon['code']
-            discount_amount = round(raw_total * (coupon['discount_percent'] / 100.0), 2)
+            discount_percent = coupon['discount_percent']
 
-    total_price = max(0.0, raw_total - discount_amount)
+    totals = calculate_order_totals(items, discount_percent)
+    total_price = totals['total_price']
+    discount_amount = totals['discount_amount']
 
     cursor.execute('''
         INSERT INTO orders (customer_id, customer_name, customer_phone, customer_address, status, total_price, coupon_code, discount_amount)

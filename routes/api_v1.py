@@ -1,6 +1,12 @@
-import re
 from flask import Blueprint, request, jsonify
 import models
+from services.validation import (
+    VALID_ORDER_STATUSES,
+    normalize_coupon_code,
+    validate_feedback_payload,
+    validate_order_payload,
+    validate_product_payload,
+)
 
 api_v1_bp = Blueprint('api_v1', __name__, url_prefix='/api/v1')
 
@@ -163,31 +169,8 @@ def create_product():
             'status': 400
         }), 400
 
-    errors = []
-    name = data.get('name')
-    category = data.get('category')
-    price = data.get('price')
-    description = data.get('description', '')
-
-    # Рівень 3: валідація полів
-    if not name or not isinstance(name, str) or not name.strip():
-        errors.append('Поле "name" обов\'язкове і має бути непорожнім рядком.')
-    elif len(name.strip()) < 2:
-        errors.append('Поле "name" має містити щонайменше 2 символи.')
-
-    if not category or not isinstance(category, str) or not category.strip():
-        errors.append('Поле "category" обов\'язкове і має бути непорожнім рядком.')
-
-    if price is None:
-        errors.append('Поле "price" обов\'язкове.')
-    else:
-        try:
-            price_val = float(price)
-            if price_val <= 0:
-                errors.append('Поле "price" має бути додатним числом більше 0.')
-            price = price_val
-        except (ValueError, TypeError):
-            errors.append('Поле "price" має бути коректним числом.')
+    # Рівень 3: валідація полів (винесена у services/validation.py)
+    errors, cleaned = validate_product_payload(data)
 
     if errors:
         return jsonify({
@@ -197,10 +180,10 @@ def create_product():
         }), 400
 
     new_id = models.add_product(
-        name=name.strip(),
-        category=category.strip(),
-        price=price,
-        description=description.strip() if isinstance(description, str) else ''
+        name=cleaned['name'],
+        category=cleaned['category'],
+        price=cleaned['price'],
+        description=cleaned['description']
     )
 
     created_product = row_to_dict(models.get_product_by_id(new_id))
@@ -263,26 +246,7 @@ def update_product_endpoint(product_id):
             'status': 400
         }), 400
 
-    errors = []
-    name = data.get('name')
-    category = data.get('category')
-    price = data.get('price')
-    description = data.get('description', '')
-
-    if not name or not isinstance(name, str) or not name.strip():
-        errors.append('Поле "name" обов\'язкове.')
-    if not category or not isinstance(category, str) or not category.strip():
-        errors.append('Поле "category" обов\'язкове.')
-    if price is None:
-        errors.append('Поле "price" обов\'язкове.')
-    else:
-        try:
-            price_val = float(price)
-            if price_val <= 0:
-                errors.append('Поле "price" має бути додатним числом.')
-            price = price_val
-        except (ValueError, TypeError):
-            errors.append('Поле "price" має бути числом.')
+    errors, cleaned = validate_product_payload(data)
 
     if errors:
         return jsonify({
@@ -293,10 +257,10 @@ def update_product_endpoint(product_id):
 
     models.update_product(
         product_id=product_id,
-        name=name.strip(),
-        category=category.strip(),
-        price=price,
-        description=description.strip() if isinstance(description, str) else ''
+        name=cleaned['name'],
+        category=cleaned['category'],
+        price=cleaned['price'],
+        description=cleaned['description']
     )
 
     updated = row_to_dict(models.get_product_by_id(product_id))
@@ -410,20 +374,7 @@ def create_feedback():
             'status': 400
         }), 400
 
-    name = data.get('name')
-    email = data.get('email')
-    message = data.get('message')
-
-    errors = []
-    if not name or not isinstance(name, str) or len(name.strip()) < 2:
-        errors.append('Поле "name" має містити щонайменше 2 символи.')
-
-    email_regex = r'^[\w\.-]+@[\w\.-]+\.\w+$'
-    if not email or not isinstance(email, str) or not re.match(email_regex, email.strip()):
-        errors.append('Поле "email" має містити коректну адресу електронної пошти.')
-
-    if not message or not isinstance(message, str) or len(message.strip()) < 5:
-        errors.append('Поле "message" має містити щонайменше 5 символів.')
+    errors, cleaned = validate_feedback_payload(data)
 
     if errors:
         return jsonify({
@@ -432,7 +383,7 @@ def create_feedback():
             'status': 400
         }), 400
 
-    models.add_feedback(name.strip(), email.strip(), message.strip())
+    models.add_feedback(cleaned['name'], cleaned['email'], cleaned['message'])
 
     # Повертаємо останній доданий відгук
     recent = models.get_all_feedbacks()[0]
@@ -608,42 +559,17 @@ def create_order_endpoint():
     if not data or not isinstance(data, dict):
         return jsonify({'error': 'Очікується тіло запиту у форматі JSON', 'status': 400}), 400
 
-    name = data.get('name')
-    phone = data.get('phone')
-    address = data.get('address')
-    items = data.get('items')
-    coupon_code = data.get('coupon_code')
-
-    errors = []
-    if not name or not isinstance(name, str) or len(name.strip()) < 2:
-        errors.append('Поле "name" має містити щонайменше 2 символи.')
-    if not phone or not isinstance(phone, str) or len(phone.strip()) < 7:
-        errors.append('Поле "phone" обов\'язкове (мінімум 7 символів).')
-    if not address or not isinstance(address, str) or len(address.strip()) < 5:
-        errors.append('Поле "address" обов\'язкове (мінімум 5 символів).')
-    if not items or not isinstance(items, list) or len(items) == 0:
-        errors.append('Список "items" має містити хоча б один товар.')
-    else:
-        for idx, item in enumerate(items):
-            if not isinstance(item, dict):
-                errors.append(f'Позиція #{idx+1} у списку items має бути об\'єктом.')
-                continue
-            if 'product_id' not in item or not isinstance(item['product_id'], int):
-                errors.append(f'Позиція #{idx+1}: "product_id" має бути цілим числом.')
-            if 'quantity' not in item or not isinstance(item['quantity'], int) or item['quantity'] <= 0:
-                errors.append(f'Позиція #{idx+1}: "quantity" має бути додатним цілим числом.')
-            if 'price' not in item or not isinstance(item['price'], (int, float)) or float(item['price']) <= 0:
-                errors.append(f'Позиція #{idx+1}: "price" має бути додатним числом.')
+    errors, cleaned = validate_order_payload(data)
 
     if errors:
         return jsonify({'error': 'Помилка валідації замовлення', 'details': errors, 'status': 400}), 400
 
     order_id = models.create_order(
-        name=name.strip(),
-        phone=phone.strip(),
-        address=address.strip(),
-        items=items,
-        coupon_code=coupon_code.strip() if coupon_code and isinstance(coupon_code, str) else None
+        name=cleaned['name'],
+        phone=cleaned['phone'],
+        address=cleaned['address'],
+        items=cleaned['items'],
+        coupon_code=cleaned['coupon_code']
     )
 
     created_order, order_items = models.get_order_details(order_id)
@@ -689,7 +615,7 @@ def update_status_endpoint(order_id):
 
     data = request.get_json(silent=True) or {}
     new_status = data.get('status')
-    valid_statuses = ['Нове', 'В обробці', 'Відправлено', 'Доставлено', 'Скасовано']
+    valid_statuses = list(VALID_ORDER_STATUSES)
     if not new_status or new_status not in valid_statuses:
         return jsonify({
             'error': f'Некоректний статус. Дозволені: {valid_statuses}',
@@ -786,11 +712,11 @@ def validate_coupon_endpoint():
         description: Код промокоду не передано
     """
     data = request.get_json(silent=True) or {}
-    code = data.get('code')
-    if not code or not isinstance(code, str) or not code.strip():
+    code = normalize_coupon_code(data.get('code'))
+    if not code:
         return jsonify({'error': 'Поле "code" обов\'язкове', 'status': 400}), 400
 
-    coupon = models.get_coupon(code.strip())
+    coupon = models.get_coupon(code)
     if not coupon:
         return jsonify({'valid': False, 'message': 'Промокод недійсний або не існує'}), 200
 
