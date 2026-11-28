@@ -370,6 +370,18 @@ class RestApiTestCase(unittest.TestCase):
         res_alias = self.client.get('/lab06')
         self.assertEqual(res_alias.status_code, 200)
 
+    def test_25_lab06_part2_orders_client_page(self):
+        """Перевірка наявності елементів Частини 2 (Замовлення, Промокоди, Трекінг)"""
+        res = self.client.get('/api-client')
+        self.assertEqual(res.status_code, 200)
+        html = res.data.decode('utf-8')
+        self.assertIn('order-form', html)
+        self.assertIn('btn-validate-coupon', html)
+        self.assertIn('track-order-id', html)
+        self.assertIn('btn-track-order', html)
+        self.assertIn('/api/v1/orders', html)
+        self.assertIn('/api/v1/coupons/validate', html)
+
 
 if __name__ == '__main__':
     unittest.main()
