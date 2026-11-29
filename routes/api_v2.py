@@ -1,6 +1,6 @@
+import math
 from flask import Blueprint, request, jsonify
 import models
-from services.validation import paginate, parse_pagination
 
 api_v2_bp = Blueprint('api_v2', __name__, url_prefix='/api/v2')
 
@@ -81,15 +81,19 @@ def get_products_v2():
       400:
         description: Некоректні параметри пагінації або сортування
     """
+    page_param = request.args.get('page', '1')
+    per_page_param = request.args.get('per_page', '6')
     category = request.args.get('category')
     sort = request.args.get('sort', 'newest')
 
-    # Валідація числових параметрів пагінації (services/validation.py)
+    # Валідація числових параметрів пагінації
     try:
-        page, per_page = parse_pagination(
-            request.args.get('page', '1'),
-            request.args.get('per_page', '6')
-        )
+        page = int(page_param)
+        per_page = int(per_page_param)
+        if page < 1:
+            raise ValueError('Номер сторінки "page" має бути >= 1.')
+        if per_page < 1 or per_page > 50:
+            raise ValueError('Параметр "per_page" має бути в діапазоні від 1 до 50.')
     except ValueError as e:
         return jsonify({
             'error': f'Помилка валідації параметрів пагінації: {str(e)}',
@@ -109,12 +113,24 @@ def get_products_v2():
     elif sort == 'newest':
         products.sort(key=lambda x: x['id'], reverse=True)
 
-    envelope = paginate(products, page, per_page)
+    total_items = len(products)
+    total_pages = max(1, math.ceil(total_items / per_page)) if total_items > 0 else 1
+
+    start_idx = (page - 1) * per_page
+    end_idx = start_idx + per_page
+    page_items = products[start_idx:end_idx]
 
     return jsonify({
         'version': 'v2',
-        'pagination': envelope['pagination'],
-        'items': envelope['items']
+        'pagination': {
+            'page': page,
+            'per_page': per_page,
+            'total_items': total_items,
+            'total_pages': total_pages,
+            'has_next': page < total_pages,
+            'has_prev': page > 1
+        },
+        'items': page_items
     }), 200
 
 
@@ -211,14 +227,18 @@ def get_orders_v2():
       400:
         description: Некоректні параметри пагінації
     """
+    page_param = request.args.get('page', '1')
+    per_page_param = request.args.get('per_page', '5')
     status = request.args.get('status')
     sort = request.args.get('sort', 'newest')
 
     try:
-        page, per_page = parse_pagination(
-            request.args.get('page', '1'),
-            request.args.get('per_page', '5')
-        )
+        page = int(page_param)
+        per_page = int(per_page_param)
+        if page < 1:
+            raise ValueError('Номер сторінки "page" має бути >= 1.')
+        if per_page < 1 or per_page > 50:
+            raise ValueError('Параметр "per_page" має бути від 1 до 50.')
     except ValueError as e:
         return jsonify({
             'error': f'Помилка валідації параметрів пагінації: {str(e)}',
@@ -240,10 +260,22 @@ def get_orders_v2():
     elif sort == 'newest':
         orders.sort(key=lambda x: x['id'], reverse=True)
 
-    envelope = paginate(orders, page, per_page)
+    total_items = len(orders)
+    total_pages = max(1, math.ceil(total_items / per_page)) if total_items > 0 else 1
+
+    start_idx = (page - 1) * per_page
+    end_idx = start_idx + per_page
+    page_items = orders[start_idx:end_idx]
 
     return jsonify({
         'version': 'v2',
-        'pagination': envelope['pagination'],
-        'items': envelope['items']
+        'pagination': {
+            'page': page,
+            'per_page': per_page,
+            'total_items': total_items,
+            'total_pages': total_pages,
+            'has_next': page < total_pages,
+            'has_prev': page > 1
+        },
+        'items': page_items
     }), 200
