@@ -11,7 +11,7 @@
 | Учасник | Частина | Що зроблено |
 | :--- | :--- | :--- |
 | **Олександр** | **50% (виконано)** | Винесення логіки валідації та розрахунків у `services/validation.py`, 64 unit-тести, налаштування `pytest.ini`, фікстури з тимчасовою тестовою БД, звіт про покриття, цей документ. |
-| **Матвій** | **50% (у процесі)** | Integration-тести API (`tests/test_integration_api.py`), негативні сценарії (400/404), GitHub Actions, фінальний звіт покриття зі знімком. Детальна інструкція: [`lab-reports/TODO_LAB07_FOR_TEAMMATE.md`](lab-reports/TODO_LAB07_FOR_TEAMMATE.md). |
+| **Матвій** | **50% (у процесі)** | Integration-тести API (`tests/test_integration_api.py`), негативні сценарії (400/404), GitHub Actions, фінальний звіт покриття зі знімком. Детальна інструкція: [`TODO_LAB07_FOR_TEAMMATE.md`](TODO_LAB07_FOR_TEAMMATE.md). |
 
 > ⚠️ Розділ **8** цього файлу заповнює Матвій після написання integration-тестів.
 
@@ -204,7 +204,7 @@ Coverage HTML written to dir htmlcov
 ## 8. 🔗 Integration-тести API (частина Матвія — заповнити)
 
 > Цей розділ заповнюється після написання `tests/test_integration_api.py`.
-> Орієнтовні сценарії — у [`lab-reports/TODO_LAB07_FOR_TEAMMATE.md`](lab-reports/TODO_LAB07_FOR_TEAMMATE.md).
+> Орієнтовні сценарії — у [`TODO_LAB07_FOR_TEAMMATE.md`](TODO_LAB07_FOR_TEAMMATE.md).
 
 | № | Метод і URL | Сценарій | Очікуваний код |
 | :---: | :--- | :--- | :---: |
