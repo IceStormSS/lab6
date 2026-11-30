@@ -1,4 +1,4 @@
-# 🧥 Outerwear Shop — RESTful Web API (Лабораторна робота №5)
+# 🧥 Outerwear Shop — RESTful Web APІ
 
 Вебзастосунок інтернет-магазину верхнього одягу з реалізацією повноцінного REST API на базі фреймворку **Flask**, СКБД **SQLite**, автоматичною документацією **Flasgger (Swagger UI)** та тестуванням через **Postman** / **Bruno**.
 
